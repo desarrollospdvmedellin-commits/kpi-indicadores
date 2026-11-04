@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores KPI PDV Medellín</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tablero operativo: encabezado con selector de mes, pestañas por indicador, resumen antes del detalle. */
+:root {
+  --bg: #f2f4f8;
+  --panel: #ffffff;
+  --ink: #142038;
+  --muted: #5a6680;
+  --line: #d9dfea;
+  --accent: #1747a6;
+  --accent-soft: #e4ebf8;
+  --ok: #17804f;
+  --ok-soft: #dff2e8;
+  --warn: #a96c00;
+  --warn-soft: #fbefd6;
+  --bad: #b8322a;
+  --bad-soft: #f8e0de;
+  --s-free: #1747a6;
+  --s-paid: #d9822b;
+  --s-warranty: #7b4fb4;
+  --s-garfab: #7b4fb4;
+  --s-gartaller: #b48ad8;
+  --s-tcs: #149484;
+  --s-neg: #7d8799;
+  --s-other: #8a9bb8;
+  --hdr-1: #0f2f78;
+  --hdr-2: #1747a6;
+  --hdr-accent: #ffc72c;
+  --track: #e7ebf3;
+  --shadow: 0 1px 2px rgba(20,32,56,.06), 0 6px 18px rgba(20,32,56,.06);
+  --font-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Barlow", "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1522; --panel: #172033; --ink: #e7ecf5; --muted: #9aa6bd; --line: #2a3650;
+    --accent: #6f9bf0; --accent-soft: #1f2d4a; --ok: #4cc58a; --ok-soft: #173528; --warn: #e6b04a;
+    --warn-soft: #3a2f17; --bad: #f07b72; --bad-soft: #3e1f1d; --s-free: #6f9bf0; --s-paid: #f0a25a;
+    --s-warranty: #b08ae6; --s-garfab: #b08ae6; --s-gartaller: #d6bdf3; --s-tcs: #3cc4b2; --s-neg: #a3adbf; --s-other: #8494b3;
+    --hdr-1: #0b1a3d; --hdr-2: #132c66; --hdr-accent: #ffc72c; --track: #24304a; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1522; --panel: #172033; --ink: #e7ecf5; --muted: #9aa6bd; --line: #2a3650;
+  --accent: #6f9bf0; --accent-soft: #1f2d4a; --ok: #4cc58a; --ok-soft: #173528; --warn: #e6b04a;
+  --warn-soft: #3a2f17; --bad: #f07b72; --bad-soft: #3e1f1d; --s-free: #6f9bf0; --s-paid: #f0a25a;
+  --s-warranty: #b08ae6; --s-garfab: #b08ae6; --s-gartaller: #d6bdf3; --s-tcs: #3cc4b2; --s-neg: #a3adbf; --s-other: #8494b3;
+  --hdr-1: #0b1a3d; --hdr-2: #132c66; --hdr-accent: #ffc72c; --track: #24304a; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num, td.n, th.n { font-variant-numeric: tabular-nums; }
+
+header.top { background: var(--panel); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1280px; margin: 0 auto; padding: 14px 20px 0; display: grid; gap: 10px; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; justify-content: space-between; }
+.brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand h1 { font-size: 26px; color: var(--ink); }
+.brand .sub { color: var(--muted); font-size: 14px; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.controls label { color: var(--muted); font-size: 13px; }
+select, input[type="month"], input[type="number"], input[type="text"] {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-height: 36px;
+}
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 7px 14px; cursor: pointer; font-weight: 600; min-height: 36px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #0f1522; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0f1522; } }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+nav.tabs a { padding: 9px 14px; color: var(--muted); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav.tabs a:hover { color: var(--ink); }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 48px; display: grid; gap: 18px; }
+.banner { padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); border: 1px solid var(--line); }
+.banner.bad { background: var(--bad-soft); }
+.banner.ok { background: var(--ok-soft); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
+.panel h2 { font-size: 21px; }
+.panel .hint { color: var(--muted); font-size: 13.5px; margin: 0; max-width: 75ch; }
+.grid2 { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.tile { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
+.tile.ok { border-left-color: var(--ok); }
+.tile.warn { border-left-color: var(--warn); }
+.tile.bad { border-left-color: var(--bad); }
+.tile .lbl { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.tile .big { font-family: var(--font-display); font-size: 34px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tile .det { color: var(--muted); font-size: 13.5px; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.muted { background: var(--accent-soft); color: var(--muted); }
+.chart-box { position: relative; width: 100%; height: 320px; }
+.chart-box.tall { height: 400px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; }
+td.n, th.n { text-align: right; }
+tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+td.empty { color: var(--muted); }
+.legend-note { color: var(--muted); font-size: 13px; }
+.upload-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; background: var(--bg); }
+.drop.ready { border-style: solid; border-color: var(--ok); }
+.drop strong { font-size: 15px; }
+.drop .hint { font-size: 13px; }
+.drop .fname { font-size: 13px; color: var(--ok); font-weight: 600; word-break: break-all; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.msg-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.dialog { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+textarea { width: 100%; min-height: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.metas input { width: 100%; min-width: 110px; text-align: right; }
+.hidden { display: none !important; }
+.skeleton { color: var(--muted); padding: 30px 0; text-align: center; }
+@media (max-width: 520px) {
+  .brand h1 { font-size: 22px; }
+  .tile .big { font-size: 28px; }
+  .chart-box { height: 260px; }
+}
+
+/* ---- capa estética ---- */
+header.top { background: linear-gradient(120deg, var(--hdr-1), var(--hdr-2)); border-bottom: 0; color: #fff; }
+header.top .brand h1 { color: #fff; font-size: 28px; }
+header.top .brand .sub { color: rgba(255,255,255,.75); }
+header.top .controls label { color: rgba(255,255,255,.8); }
+header.top select { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.3); }
+header.top select option { color: #142038; }
+header.top .btn { background: #fff; color: var(--hdr-1); border-color: #fff; }
+header.top nav.tabs a { color: rgba(255,255,255,.72); }
+header.top nav.tabs a:hover { color: #fff; }
+header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: var(--hdr-accent); }
+.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: rgba(255,255,255,.14); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .02em; align-self: center; }
+.panel { border-radius: 14px; box-shadow: var(--shadow); border-color: transparent; padding: 18px 20px; }
+.hero { background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 22px; display: grid; gap: 18px 28px; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }
+.hero .ring-wrap { display: grid; place-items: center; }
+.hero h2 { font-size: 14px; text-wrap: pretty; font-family: var(--font-body); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.hero .big { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.hero .of { color: var(--muted); font-size: 15px; }
+.hero .split { display: grid; gap: 10px; margin-top: 10px; }
+.bar-line { display: grid; grid-template-columns: 112px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 14px; }
+.bar-line .lab { color: var(--muted); font-weight: 600; }
+.bar-line .val { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 10px; border-radius: 99px; background: var(--track); overflow: visible; }
+.track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
+.track .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; border-radius: 2px; }
+.hero .spark-box { position: relative; height: 170px; min-width: 0; }
+.kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.kpi { background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid var(--line); }
+.kpi.ok { border-top-color: var(--ok); } .kpi.warn { border-top-color: var(--warn); } .kpi.bad { border-top-color: var(--bad); }
+.kpi .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kpi .head .t { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kpi .body { display: flex; gap: 14px; align-items: center; }
+.kpi .nums { display: grid; gap: 2px; min-width: 0; }
+.kpi .nums .v { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.kpi .nums .m { color: var(--muted); font-size: 13.5px; }
+.kpi .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: end; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted); font-size: 13px; }
+.kpi .foot svg { display: block; }
+.kpi-grid.small .kpi .nums .v { font-size: 26px; }
+.prom-list { display: grid; gap: 7px; }
+.prom-list .bar-line { grid-template-columns: 74px minmax(0, 1fr) 54px; font-size: 13px; }
+.ring text { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile { border-radius: 14px; box-shadow: var(--shadow); border-color: transparent; }
+@media (max-width: 900px) { .hero { grid-template-columns: auto minmax(0, 1fr); } .hero .spark-box { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .hero { grid-template-columns: 1fr; justify-items: start; } .hero .big { font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="title-row">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">KPI</span>
+        <h1>Indicadores KPI · Centro de Servicio</h1>
+        <span class="sub">Incolmotos Yamaha · PDV Medellín</span>
+      </div>
+      <div class="controls">
+        <label for="sel-mes">Mes</label>
+        <select id="sel-mes" aria-label="Mes a mostrar"></select>
+        <button class="btn" id="btn-excel" type="button">Descargar Excel</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Indicadores">
+      <a href="#resumen">Resumen</a>
+      <a href="#promesa">Promesa de entrega</a>
+      <a href="#ingresos">Ingresos</a>
+      <a href="#facturacion">Facturación</a>
+      <a href="#temo">TEMO y eficiencia</a>
+      <a href="#presupuesto">Presupuesto</a>
+      <a href="#pyg">PYG</a>
+      <a href="#nps">NPS</a>
+      <a href="#cargar">Cargar mes</a>
+      <a href="#ajustes">Ajustes</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <div id="banner" class="banner hidden" role="status"></div>
+
+  <!-- RESUMEN -->
+  <section id="v-resumen" class="view" data-view="resumen">
+    <div class="hero" id="res-hero"></div>
+    <div class="kpi-grid" id="res-kpis"></div>
+    <div class="kpi-grid small" id="res-extra"></div>
+    <div class="panel">
+      <h2 id="res-tabla-titulo">Año en curso</h2>
+      <p class="hint">Verde: cumple la meta (≥ 100 % del presupuesto, o ≥ 90 % en promesa de entrega). Amarillo: a menos de 10 puntos. Rojo: más abajo.</p>
+      <div class="table-wrap"><table id="res-tabla"></table></div>
+    </div>
+  </section>
+
+  <!-- PROMESA -->
+  <section id="v-promesa" class="view hidden" data-view="promesa">
+    <div class="panel">
+      <h2 id="pro-titulo">Promesa de entrega</h2>
+      <p class="hint">Motos entregadas, según los días que pasaron en el centro de servicio. Metas: TCS el mismo día · Free 1 día o menos · Paid 2 días o menos · Warranty 5 días o menos · Negocios especiales 2 días o menos.</p>
+      <div class="chart-box tall"><canvas id="ch-promesa" aria-label="Distribución de días por tipo de servicio"></canvas></div>
+      <div class="table-wrap"><table id="pro-tabla"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Cumplimiento de la promesa por mes</h2>
+      <div class="chart-box"><canvas id="ch-promesa-mes" aria-label="Cumplimiento por mes"></canvas></div>
+      <div class="table-wrap"><table id="pro-tabla-mes"></table></div>
+    </div>
+  </section>
+
+  <!-- INGRESOS -->
+  <section id="v-ingresos" class="view hidden" data-view="ingresos">
+    <div class="panel">
+      <h2>Motos que ingresan por tipo de servicio</h2>
+      <p class="hint">Todas las órdenes que ingresaron en el mes, frente a la meta de ingresos. Hasta agosto, garantía aparece como un solo grupo (Warranty); desde septiembre se separa en fábrica y taller.</p>
+      <div class="chart-box tall"><canvas id="ch-ingresos" aria-label="Ingresos por mes y tipo"></canvas></div>
+      <div class="table-wrap"><table id="ing-tabla"></table></div>
+    </div>
+  </section>
+
+  <!-- FACTURACIÓN -->
+  <section id="v-facturacion" class="view hidden" data-view="facturacion">
+    <div class="panel">
+      <h2>Facturación total del centro de servicio</h2>
+      <p class="hint">Millones de pesos sin IVA. Labor y Other services salen del reporte Facturación Servicio Técnico (solo personal de la operación). Repuestos y TCS salen del Detalle de Facturación y Consumos por Técnico.</p>
+      <div class="chart-box tall"><canvas id="ch-fact" aria-label="Facturación por mes"></canvas></div>
+      <div class="table-wrap"><table id="fact-tabla"></table></div>
+    </div>
+  </section>
+
+  <!-- TEMO -->
+  <section id="v-temo" class="view hidden" data-view="temo">
+    <div class="tiles" id="temo-tiles"></div>
+    <div class="panel">
+      <h2 id="temo-titulo">Tarifa efectiva de mano de obra por técnico</h2>
+      <p class="hint">TEMO = (MO percibida + MO no percibida) / horas disponibles. La línea marca la TMO de la ciudad. Eficiencia = TEMO / TMO (en técnicos de alistamiento se suman 0,7 h por moto alistada).</p>
+      <div class="chart-box tall"><canvas id="ch-temo" aria-label="TEMO por técnico"></canvas></div>
+      <div class="table-wrap"><table id="temo-tabla"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Eficiencia del PDV por mes</h2>
+      <p class="hint">Promedio del TEMO de los técnicos A y B dividido por la TMO de la ciudad.</p>
+      <div class="chart-box"><canvas id="ch-efic" aria-label="Eficiencia por mes"></canvas></div>
+    </div>
+  </section>
+
+  <!-- PRESUPUESTO -->
+  <section id="v-presupuesto" class="view hidden" data-view="presupuesto">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Cumplimiento del presupuesto de mano de obra</h2>
+        <div class="chart-box"><canvas id="ch-mo" aria-label="Mano de obra frente a la meta"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Repuestos frente a la meta</h2>
+        <div class="chart-box"><canvas id="ch-rep" aria-label="Repuestos frente a la meta"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Facturación frente al presupuesto</h2>
+      <div class="table-wrap"><table id="pre-tabla"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Impacto TCS</h2>
+      <p class="hint">Motos de servicio rápido y lo que facturan en repuestos y mano de obra (millones).</p>
+      <div class="chart-box"><canvas id="ch-tcs" aria-label="Impacto TCS"></canvas></div>
+      <div class="table-wrap"><table id="tcs-tabla"></table></div>
+    </div>
+  </section>
+
+  <!-- PYG -->
+  <section id="v-pyg" class="view hidden" data-view="pyg">
+    <div class="panel">
+      <h2>Estado de pérdidas y ganancias</h2>
+      <p class="hint">Costo de repuestos = 55 % de la venta de repuestos. Costo de terceros = 75 % de other services. La mano de obra de técnicos no tiene costo cargado, igual que en el informe original.</p>
+      <div class="chart-box"><canvas id="ch-pyg" aria-label="Utilidad bruta por mes"></canvas></div>
+      <div class="table-wrap"><table id="pyg-tabla"></table></div>
+    </div>
+  </section>
+
+  <!-- NPS -->
+  <section id="v-nps" class="view hidden" data-view="nps">
+    <div class="panel">
+      <h2>NPS 2025 frente al año actual</h2>
+      <p class="hint">El NPS lo entrega la compañía. Escríbelo aquí para cada mes que ya esté cargado.</p>
+      <div class="chart-box"><canvas id="ch-nps" aria-label="NPS por mes"></canvas></div>
+      <div class="table-wrap"><table id="nps-tabla"></table></div>
+      <div class="row"><button class="btn primary" id="btn-nps" type="button">Guardar NPS</button><span id="nps-msg" class="legend-note"></span></div>
+    </div>
+  </section>
+
+  <!-- CARGAR -->
+  <section id="v-cargar" class="view hidden" data-view="cargar">
+    <div class="panel">
+      <h2>Cargar un mes</h2>
+      <p class="hint">Sube las bases del mes tal como salen del sistema. Nada se guarda hasta que revises el resultado y oprimas "Guardar mes".</p>
+      <div class="row">
+        <label for="c-mes">Mes que vas a cargar</label>
+        <input type="month" id="c-mes">
+        <label for="c-nps">NPS del mes (%)</label>
+        <input type="number" id="c-nps" step="0.1" min="-100" max="100" placeholder="Opcional" style="width:120px">
+      </div>
+      <div class="upload-grid">
+        <div class="drop" id="d-pdv"><strong>1. Base PDV (órdenes)</strong><span class="hint">incolmotos_pdvs – PDV MEDELLÍN. Órdenes que ingresaron en el mes. Da Promesa de entrega e Ingresos.</span><input type="file" id="f-pdv" accept=".xlsx,.xls"><span class="fname"></span></div>
+        <div class="drop" id="d-det"><strong>2. Detalle de Facturación y Consumos por Técnico</strong><span class="hint">Da repuestos, TCS y la MO de cada técnico.</span><input type="file" id="f-det" accept=".xlsx,.xls"><span class="fname"></span></div>
+        <div class="drop" id="d-fst"><strong>3. Facturación Servicio Técnico sin IVA</strong><span class="hint">Incluye notas crédito. Da la mano de obra oficial y other services.</span><input type="file" id="f-fst" accept=".xlsx,.xls"><span class="fname"></span></div>
+        <div class="drop" id="d-horas"><strong>4. Horas disponibles técnicos</strong><span class="hint">El archivo del año. Se usa la hoja con el nombre del mes.</span><input type="file" id="f-horas" accept=".xlsx,.xls"><span class="fname"></span></div>
+        <div class="drop" id="d-alist"><strong>5. Service Item List IY (alistamientos)</strong><span class="hint">Motos alistadas en el mes, con la cédula del alistador.</span><input type="file" id="f-alist" accept=".xlsx,.xls"><span class="fname"></span></div>
+      </div>
+      <div class="row"><button class="btn primary" id="btn-calc" type="button" disabled>Calcular</button><span id="calc-msg" class="legend-note"></span></div>
+    </div>
+    <div class="panel hidden" id="prev-panel">
+      <h2 id="prev-titulo">Resultado</h2>
+      <div id="prev-avisos"></div>
+      <div class="tiles" id="prev-tiles"></div>
+      <div class="table-wrap"><table id="prev-tabla"></table></div>
+      <div id="prev-confirm" class="dialog hidden">
+        <span id="prev-confirm-txt"></span>
+        <div class="row"><button class="btn primary" id="btn-reemplazar" type="button">Sí, reemplazar</button><button class="btn" id="btn-cancelar" type="button">Cancelar</button></div>
+      </div>
+      <div class="row"><button class="btn primary" id="btn-guardar" type="button">Guardar mes</button><span id="save-msg" class="legend-note"></span></div>
+    </div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section id="v-ajustes" class="view hidden" data-view="ajustes">
+    <div class="panel">
+      <h2>Metas del año</h2>
+      <div class="row"><label for="a-anio">Año</label><select id="a-anio"></select><label for="a-tmo">TMO ciudad</label><input type="number" id="a-tmo" style="width:130px"></div>
+      <div class="table-wrap metas"><table id="metas-tabla"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Personal de la operación</h2>
+      <p class="hint">Una persona por línea: cédula; nombre; cargo. Solo la mano de obra y los costos de estas cédulas cuentan en la facturación.</p>
+      <textarea id="a-listado" spellcheck="false" aria-label="Listado de personal"></textarea>
+    </div>
+    <div class="row"><button class="btn primary" id="btn-ajustes" type="button">Guardar ajustes</button><span id="aj-msg" class="legend-note"></span></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
