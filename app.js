@@ -668,7 +668,39 @@
   }
 
   /* ---------- EXCEL ---------- */
+  /* Descarga el informe con el mismo formato del Excel oficial (plantilla/KPI_PDV_<año>.xlsx):
+     mismas hojas, fórmulas y gráficos, con los meses calculados desde las bases. */
   async function descargarExcel() {
+    var y = anio(), btn = $('btn-excel');
+    if (typeof JSZip === 'undefined' || typeof KPIPlantilla === 'undefined') { banner('No cargó la librería para armar el Excel. Se descarga la versión resumida.', 'bad'); return descargarExcelSimple(); }
+    var buf;
+    try {
+      var r = await fetch('plantilla/KPI_PDV_' + y + '.xlsx', { cache: 'no-cache' });
+      if (!r.ok) throw new Error('sin plantilla');
+      buf = await r.arrayBuffer();
+    } catch (e) {
+      banner('No hay plantilla de Excel para ' + y + '. Se descarga la versión resumida.', 'bad');
+      return descargarExcelSimple();
+    }
+    btn.disabled = true; var txt = btn.textContent; btn.textContent = 'Armando Excel…';
+    try {
+      var zip = await JSZip.loadAsync(buf);
+      var listado = {}; ((S.cfg && S.cfg.listado) || []).forEach(function (p) { listado[String(p.cedula)] = p.nombre; });
+      var meses = {}; mesesDelAnio(y).forEach(function (k) { if (S.meses[k]) meses[k] = S.meses[k]; });
+      var res = await KPIPlantilla.llenar(zip, {
+        anio: y, meses: meses, tmo: tmo,
+        nombre: function (ced, nom) { var l = listado[String(ced)] || ''; return l.length > (nom || '').length ? l : nom; }
+      });
+      var out = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+      await guardarArchivo('KPI_PDV_' + y + '.xlsx', out);
+      if (res.avisos.length) banner('Excel descargado. Revisa: ' + res.avisos.join(' '), 'bad');
+    } catch (e) {
+      banner('No se pudo armar el Excel (' + (e.message || e) + ').', 'bad');
+    } finally { btn.disabled = false; btn.textContent = txt; }
+  }
+
+  /* Versión resumida (una tabla por indicador), por si falta la plantilla. */
+  async function descargarExcelSimple() {
     var y = anio(), ks = mesesDelAnio(y).filter(function (x) { return S.meses[x]; });
     var wb = XLSX.utils.book_new();
     function hoja(nombre, aoa, anchos) {

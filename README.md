@@ -18,3 +18,8 @@ Después se oprime **Calcular**, se revisa el resultado y se oprime **Guardar me
 
 ## Primera vez
 Con la hoja de Google Sheets vacía, el tablero ofrece un botón para cargar las metas, el personal y el histórico de enero a octubre de 2026 (`datos-iniciales.json`).
+
+## Descargar Excel
+El botón **Descargar Excel** entrega el informe con el mismo formato del Excel oficial: parte de `plantilla/KPI_PDV_2026.xlsx` (mismas hojas, fórmulas y gráficos) y escribe en sus celdas de datos los meses calculados desde las bases (septiembre en adelante) y el NPS. Enero–agosto quedan como están en la plantilla. Excel recalcula todo al abrir el archivo. La lógica está en `plantilla.js`.
+
+Si cambias el formato del informe, reemplaza `plantilla/KPI_PDV_2026.xlsx` por el nuevo archivo, sin mover las filas de cada mes.
