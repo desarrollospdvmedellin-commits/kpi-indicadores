@@ -8,7 +8,7 @@
   var LIMITE = { 'TCS': 0, 'Free': 1, 'Paid': 2, 'Warranty': 5, 'Negocios especiales': 2 };
   var META_TXT = { 'TCS': 'Mismo día', 'Free': '≤ 1 día', 'Paid': '≤ 2 días', 'Warranty': '≤ 5 días', 'Negocios especiales': '≤ 2 días' };
   var RANGOS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9 a 60', '> 60'];
-  var VISTAS = ['resumen', 'promesa', 'ingresos', 'facturacion', 'temo', 'presupuesto', 'pyg', 'nps', 'cargar', 'ajustes'];
+  var VISTAS = ['resumen', 'promesa', 'ingresos', 'facturacion', 'temo', 'presupuesto', 'pyg', 'nps', 'comision', 'cargar', 'ajustes'];
 
   var S = { db: null, user: null, cfg: null, meses: {}, mes: null, cargado: false, charts: {}, puedeEscribir: true, preview: null };
   var $ = function (id) { return document.getElementById(id); };
@@ -170,6 +170,7 @@
     var v = vistaActual();
     if (v === 'cargar') { prepararCarga(); return; }
     if (v === 'ajustes') { renderAjustes(); return; }
+    if (v === 'comision') { KPIComisionUI.render(ctxComision); return; }
     if (!S.cargado) return;
     if (!S.mes || !S.meses[S.mes]) {
       if (v !== 'nps') { banner('Todavía no hay meses cargados. Ve a "Cargar mes".', ''); return; }
@@ -612,6 +613,11 @@
     }
     $('btn-guardar').disabled = !S.puedeEscribir;
   }
+
+  /* ---------- COMISIONES (comision.js y comision-ui.js) ---------- */
+  var nf2 = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
+  var ctxComision = { S: S, esc: esc, n0: n0, n2: function (v) { return nf2.format(v); }, pct: pct, pesos: pesos, mesLabel: mesLabel, tile: tile, tabla: tabla,
+    meta: meta, ing: ing, filas: filas, leerLibro: leerLibro, guardarArchivo: guardarArchivo };
 
   /* ---------- AJUSTES ---------- */
   function renderAjustes() {

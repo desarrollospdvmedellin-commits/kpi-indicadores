@@ -16,6 +16,11 @@ En la pestaña **Cargar mes** se suben estas 5 bases:
 
 Después se oprime **Calcular**, se revisa el resultado y se oprime **Guardar mes**.
 
+## Comisiones
+La pestaña **Comisiones** calcula la comisión mensual de técnicos, recepción y supervisor, y la descarga en Excel con fórmulas. Usa la base de datos de comisión, el Service Item List IY, la base PDV (retorno e ingresos) y las horas disponibles. Las reglas están en `comision.js` y la pantalla en `comision-ui.js`.
+
+Las comisiones por persona no se guardan en Google Sheets ni en este repositorio, porque ambos son de lectura pública. Las categorías y los valores quedan en el navegador; para usar otro computador se cargan con la hoja "Informacion tecnicos" del último Excel descargado.
+
 ## Primera vez
 Con la hoja de Google Sheets vacía, el tablero ofrece un botón para cargar las metas, el personal y el histórico de enero a octubre de 2026 (`datos-iniciales.json`).
 
