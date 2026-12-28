@@ -186,7 +186,7 @@
     var borde = { style: 'thin', color: { argb: 'FFBFC7D6' } }, caja = { top: borde, left: borde, right: borde, bottom: borde };
     function cab(ws, f, vals) {
       vals.forEach(function (v, i) {
-        var c = ws.getCell(f, i + 1); c.value = v; c.border = caja; c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        var c = ws.getCell(f, i + 1); c.value = v; c.border = caja; c.font = { bold: true, name: 'Calibri', size: 11, color: { argb: 'FFFFFFFF' } };
         c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1747A6' } };
         c.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
       });
@@ -239,7 +239,7 @@
     });
 
     /* Comisión */
-    anchos(ws, [14, 38, 13, 12, 12, 12, 13, 15, 11, 14, 16, 14, 12, 26]);
+    anchos(ws, [14, 38, 27, 16, 16, 16, 15, 16, 11, 14, 16, 14, 12, 26]);
     titulo(ws, 1, 'Comisión Centro de Servicio PDV Medellín · ' + etiqueta, 16);
     titulo(ws, 3, 'Técnicos');
     cab(ws, 4, ['CEDULA', 'NOMBRE', 'CATEGORIA', 'HORAS INICIALES', 'HORAS ALISTAMIENTO', 'TOTAL HORAS', 'VALOR HORA', 'COMISION BASE', 'RETORNO', 'DESCUENTO RETORNO', 'TOTAL COMISION', 'HORAS DISPONIBLES', 'EFICIENCIA', 'OBSERVACIONES']);
@@ -270,7 +270,7 @@
         F('IF(' + c + '>=' + ref.c2 + ',IF(' + u + ',' + ref.u2 + ',' + ref.a2 + '),IF(' + c + '>=' + ref.c1 + ',IF(' + u + ',' + ref.u1 + ',' + ref.a1 + '),0))', p.base || 0),
         F('-F' + f + '*E' + f + '*' + ref.td, -(p.base || 0) * p.fallas * E.atrDesc), F('F' + f + '+G' + f, p.total || 0)],
       ['0', null, null, '0.0%', '0', PESOS, PESOS, PESOS]);
-      ws.getCell(f, 3).alignment = { wrapText: true, vertical: 'top' }; ws.getRow(f).height = 30; ws.getCell(f, 8).font = { bold: true }; f++;
+      ws.getCell(f, 3).alignment = { wrapText: true, vertical: 'top' }; ws.getCell(f, 8).font = { bold: true }; f++;
     });
     var fr = f; fila(ws, fr, [null, 'TOTAL RECEPCION', null, null, null, null, null, F(R.recepcion.length ? 'SUM(H' + r0 + ':H' + (f - 1) + ')' : '0', R.totales.recepcion)], [null, null, null, null, null, null, null, PESOS]);
     ws.getRow(fr).font = { bold: true };
