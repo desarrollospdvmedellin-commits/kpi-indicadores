@@ -524,7 +524,7 @@
   }
 
   /* ---------- CARGAR MES ---------- */
-  var ARCH = ['pdv', 'det', 'fst', 'horas', 'alist'];
+  var ARCH = ['pdv', 'det', 'fst', 'horas', 'alist']; // las del tablero; 'com' (base de comisión) va aparte
   function prepararCarga() {
     if (!$('c-mes').value) {
       var ks = Object.keys(S.meses).sort(), ult = ks[ks.length - 1];
@@ -534,6 +534,7 @@
     if (!S.puedeEscribir) $('calc-msg').textContent = 'Puedes ver el tablero, pero no tienes permiso para cargar meses.';
   }
   function archivosListos() { return ARCH.every(function (a) { return $('f-' + a).files.length; }); }
+  function puedeCalcular() { return !!$('f-com').files.length || (archivosListos() && S.puedeEscribir); }
   function leerLibro(file) {
     return file.arrayBuffer().then(function (buf) { return XLSX.read(buf, { type: 'array', cellDates: true }); });
   }
@@ -544,10 +545,14 @@
     if (!mes) { $('calc-msg').textContent = 'Elige el mes que vas a cargar.'; return; }
     if (!S.cfg) { $('calc-msg').textContent = 'Faltan los ajustes (metas y personal). Revisa la pestaña Ajustes.'; return; }
     $('calc-msg').textContent = 'Leyendo archivos…';
-    $('prev-panel').classList.add('hidden');
+    $('prev-panel').classList.add('hidden'); $('com-msg').classList.add('hidden'); S.preview = null;
+    var libros = {}, todos = ARCH.concat('com');
     try {
-      var libros = {};
-      for (var i = 0; i < ARCH.length; i++) libros[ARCH[i]] = await leerLibro($('f-' + ARCH[i]).files[0]);
+      for (var i = 0; i < todos.length; i++) { var f = $('f-' + todos[i]).files[0]; if (f) libros[todos[i]] = await leerLibro(f); }
+    } catch (e) { $('calc-msg').textContent = 'No se pudo leer un archivo: ' + e.message; return; }
+    pasarAComision(mes, libros);
+    if (!archivosListos()) { $('calc-msg').textContent = 'Solo se calculó la comisión. Los indicadores del mes necesitan las bases 1 a 5.'; return; }
+    try {
       var hojaH = KPI.hojaDelMes(libros.horas.SheetNames, mes);
       if (!hojaH) throw new Error('El archivo de horas no tiene una hoja llamada "' + MES_LARGO[Number(mes.slice(5)) - 1] + '". Hojas encontradas: ' + libros.horas.SheetNames.join(', ') + '.');
       var npsRaw = $('c-nps').value.trim();
@@ -562,6 +567,18 @@
     } catch (e) {
       $('calc-msg').textContent = 'No se pudo calcular: ' + e.message;
     }
+  }
+
+  /* La pestaña Comisiones usa las mismas bases; no se vuelven a subir allá. */
+  function pasarAComision(mes, libros) {
+    var b = $('com-msg'), cls = 'ok', t;
+    try {
+      var r = KPIComisionUI.recibir(ctxComision, mes, libros);
+      if (r.falta.length) { cls = libros.com ? 'bad' : ''; t = 'Comisión de ' + mesLabel(mes, true) + ': falta ' + r.falta.join(' y ') + '.'; }
+      else t = 'La comisión de ' + mesLabel(mes, true) + ' está lista.' + (r.avisos.length ? ' ' + r.avisos.join(' ') : '');
+      b.innerHTML = esc(t) + (r.falta.length ? '' : ' <a href="#comision">Ver Comisiones</a>');
+    } catch (e) { cls = 'bad'; b.textContent = 'No se pudo preparar la comisión: ' + e.message + (/\.$/.test(e.message) ? '' : '.'); }
+    b.className = 'banner ' + cls;
   }
 
   function mostrarPreview(r, hojaH) {
@@ -788,12 +805,12 @@
   async function iniciar() {
     window.addEventListener('hashchange', mostrar);
     $('sel-mes').addEventListener('change', function () { S.mes = this.value; render(); });
-    ARCH.forEach(function (a) {
+    ARCH.concat('com').forEach(function (a) {
       $('f-' + a).addEventListener('change', function () {
         var f = this.files[0];
         $('d-' + a).classList.toggle('ready', !!f);
         $('d-' + a).querySelector('.fname').textContent = f ? f.name : '';
-        $('btn-calc').disabled = !archivosListos() || !S.puedeEscribir;
+        $('btn-calc').disabled = !puedeCalcular();
       });
     });
     $('btn-calc').addEventListener('click', calcular);

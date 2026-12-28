@@ -7,19 +7,20 @@ Tablero de indicadores del centro de servicio de Incolmotos Yamaha (PDV Medellí
 - Cálculos: `engine.js`. Aplica las reglas acordadas para cada base.
 
 ## Carga mensual
-En la pestaña **Cargar mes** se suben estas 5 bases:
+En la pestaña **Cargar mes** se suben estas bases:
 1. Base PDV (incolmotos_pdvs).
 2. Detalle de Facturación y Consumos por Técnico.
 3. Facturación Servicio Técnico sin IVA.
 4. Horas disponibles de técnicos.
 5. Service Item List IY (alistamientos).
+6. Base de datos de comisión (solo para la pestaña Comisiones). Si el mes ya está guardado, se puede subir sola.
 
 Después se oprime **Calcular**, se revisa el resultado y se oprime **Guardar mes**.
 
 ## Comisiones
-La pestaña **Comisiones** calcula la comisión mensual de técnicos, recepción y supervisor, y la descarga en Excel con fórmulas. Usa la base de datos de comisión, el Service Item List IY, la base PDV (retorno e ingresos) y las horas disponibles. Las reglas están en `comision.js` y la pantalla en `comision-ui.js`.
+La pestaña **Comisiones** calcula la comisión mensual de técnicos, recepción y supervisor, y la descarga en Excel con fórmulas. No pide archivos: usa los que se subieron en **Cargar mes**. Las reglas están en `comision.js` y la pantalla en `comision-ui.js`.
 
-Las comisiones por persona no se guardan en Google Sheets ni en este repositorio, porque ambos son de lectura pública. Las categorías y los valores quedan en el navegador; para usar otro computador se cargan con la hoja "Informacion tecnicos" del último Excel descargado.
+Las comisiones por persona no se guardan en Google Sheets ni en este repositorio, porque ambos son de lectura pública. El resumen de las bases, las categorías y los valores quedan en el navegador. Las categorías se modifican en la tabla **Categorías del personal**; para usar otro computador se traen de la hoja "Informacion tecnicos" del último Excel descargado.
 
 ## Primera vez
 Con la hoja de Google Sheets vacía, el tablero ofrece un botón para cargar las metas, el personal y el histórico de enero a octubre de 2026 (`datos-iniciales.json`).

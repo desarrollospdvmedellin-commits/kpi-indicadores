@@ -185,8 +185,8 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Comisiones */
 #v-comision:not(.hidden) { display: grid; gap: 18px; min-width: 0; }
-#v-comision input[type="file"] { max-width: 100%; min-width: 0; }
-#v-comision .drop { min-width: 0; }
+.drop { min-width: 0; }
+.drop input[type="file"] { max-width: 100%; min-width: 0; }
 #k-tec th, #k-tec td { padding: 5px 6px; }
 #k-tec th:first-child, #k-tec td:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; white-space: normal; min-width: 130px; }
 </style>
@@ -337,16 +337,9 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
   <section id="v-comision" class="view hidden" data-view="comision">
     <div class="panel">
       <h2>Comisión mensual del centro de servicio</h2>
-      <p class="hint">Las comisiones por persona no se guardan en la nube. Se calculan en este navegador y quedan en el Excel que descargas.</p>
+      <p class="hint">Las bases se suben una sola vez, en "Cargar mes". Las comisiones por persona no se guardan en la nube: quedan en este navegador y en el Excel que descargas.</p>
       <div class="row"><label for="k-mes">Mes de la comisión</label><input type="month" id="k-mes"></div>
-      <div class="upload-grid">
-        <div class="drop" id="kd-bd"><strong>1. Base de datos de comisión</strong><span class="hint">Obligatorio. Movimientos de servicio del mes. Da las horas de cada técnico.</span><input type="file" id="kf-bd" accept=".xlsx,.xls" aria-label="1. Base de datos de comisión"><span class="fname"></span></div>
-        <div class="drop" id="kd-alist"><strong>2. Service Item List IY</strong><span class="hint">Obligatorio. Da las motos alistadas.</span><input type="file" id="kf-alist" accept=".xlsx,.xls" aria-label="2. Service Item List IY"><span class="fname"></span></div>
-        <div class="drop" id="kd-pdv"><strong>3. Base PDV (órdenes)</strong><span class="hint">Da el retorno de cada técnico y los ingresos del mes.</span><input type="file" id="kf-pdv" accept=".xlsx,.xls" aria-label="3. Base PDV (órdenes)"><span class="fname"></span></div>
-        <div class="drop" id="kd-horas"><strong>4. Horas disponibles técnicos</strong><span class="hint">Opcional si el mes ya está guardado en "Cargar mes".</span><input type="file" id="kf-horas" accept=".xlsx,.xls" aria-label="4. Horas disponibles técnicos"><span class="fname"></span></div>
-        <div class="drop" id="kd-personal"><strong>5. Categorías del personal</strong><span class="hint">Solo la primera vez o si cambian. Un archivo con la hoja "Informacion tecnicos", como el de una comisión anterior.</span><input type="file" id="kf-personal" accept=".xlsx,.xls" aria-label="5. Categorías del personal"><span class="fname"></span></div>
-      </div>
-      <div class="row"><button class="btn primary" id="k-btn" type="button" disabled>Calcular comisión</button><span id="k-msg" class="legend-note" role="status"></span></div>
+      <div id="k-falta" class="banner hidden" role="status"><span id="k-falta-txt"></span> <a href="#cargar">Ir a Cargar mes</a></div>
     </div>
     <div id="k-res" class="hidden" style="display:grid;gap:18px;min-width:0">
       <div id="k-avisos" style="display:grid;gap:8px"></div>
@@ -388,6 +381,12 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
         <div class="table-wrap"><table id="k-sup"></table></div>
       </div>
     </div>
+    <div class="panel">
+      <div class="row"><h2>Categorías del personal</h2><span id="k-per-n" class="chip muted"></span></div>
+      <p class="hint">Quedan guardadas en este navegador y se usan todos los meses. Cámbialas aquí cuando alguien suba de categoría. Para agregar o retirar personas, usa la pestaña Ajustes.</p>
+      <div class="table-wrap"><table id="k-per"></table></div>
+      <div class="row"><button class="btn" id="k-per-btn" type="button">Traer categorías desde un Excel</button><input type="file" id="k-per-f" accept=".xlsx,.xls" class="hidden" aria-label="Excel con la hoja Informacion tecnicos"><span id="k-per-msg" class="legend-note" role="status"></span></div>
+    </div>
     <details class="panel">
       <summary style="cursor:pointer;font-weight:600">Valores de la comisión <span id="k-esq-y"></span></summary>
       <p class="hint">Cambian cada año. Elige arriba un mes del año que vas a modificar.</p>
@@ -400,7 +399,7 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
   <section id="v-cargar" class="view hidden" data-view="cargar">
     <div class="panel">
       <h2>Cargar un mes</h2>
-      <p class="hint">Sube las bases del mes tal como salen del sistema. Nada se guarda hasta que revises el resultado y oprimas "Guardar mes".</p>
+      <p class="hint">Sube las bases del mes tal como salen del sistema. Los indicadores no se guardan hasta que revises el resultado y oprimas "Guardar mes".</p>
       <div class="row">
         <label for="c-mes">Mes que vas a cargar</label>
         <input type="month" id="c-mes">
@@ -413,8 +412,10 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
         <div class="drop" id="d-fst"><strong>3. Facturación Servicio Técnico sin IVA</strong><span class="hint">Incluye notas crédito. Da la mano de obra oficial y other services.</span><input type="file" id="f-fst" accept=".xlsx,.xls"><span class="fname"></span></div>
         <div class="drop" id="d-horas"><strong>4. Horas disponibles técnicos</strong><span class="hint">El archivo del año. Se usa la hoja con el nombre del mes.</span><input type="file" id="f-horas" accept=".xlsx,.xls"><span class="fname"></span></div>
         <div class="drop" id="d-alist"><strong>5. Service Item List IY (alistamientos)</strong><span class="hint">Motos alistadas en el mes, con la cédula del alistador.</span><input type="file" id="f-alist" accept=".xlsx,.xls"><span class="fname"></span></div>
+        <div class="drop" id="d-com"><strong>6. Base de datos de comisión</strong><span class="hint">Movimientos de servicio del mes. Solo para la pestaña Comisiones. Si el mes ya está guardado, puedes subir únicamente este archivo.</span><input type="file" id="f-com" accept=".xlsx,.xls" aria-label="6. Base de datos de comisión"><span class="fname"></span></div>
       </div>
       <div class="row"><button class="btn primary" id="btn-calc" type="button" disabled>Calcular</button><span id="calc-msg" class="legend-note"></span></div>
+      <div id="com-msg" class="banner hidden" role="status"></div>
     </div>
     <div class="panel hidden" id="prev-panel">
       <h2 id="prev-titulo">Resultado</h2>
@@ -451,8 +452,8 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="plantilla.js"></script>
-<script src="comision.js?v=2"></script>
-<script src="comision-ui.js?v=2"></script>
-<script src="app.js"></script>
+<script src="comision.js?v=3"></script>
+<script src="comision-ui.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
