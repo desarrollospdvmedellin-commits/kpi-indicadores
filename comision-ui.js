@@ -93,7 +93,7 @@
       } else if (G && G.temo && G.temo.tecnicos) hh = G.temo.tecnicos;
       (hh || []).forEach(function (t) { disp[t.cedula] = t.horas; });
 
-      C = { mes: mes, E: E, avisos: avisos, bd: bd, alistTotal: total, alistPor: al.por, part: part, ret: {}, disp: disp, obs: {}, atr: [null, null],
+      C = { mes: mes, E: E, avisos: avisos, bd: bd, alistTotal: total, alistPor: al.por, part: part, ret: {}, retMan: {}, disp: disp, obs: {}, atr: [null, null],
         ingresos: ingresos, meta: X.meta('ingresos', mes), retPDV: ret && ret.total ? ret.retornos / ret.total : null, retDet: ret };
       if (ret) Object.keys(ret.por).forEach(function (c) { var r = ret.por[c]; C.ret[c] = r.ordenes ? r.retornos / r.ordenes : 0; });
       repartir(); pintar(); msg.textContent = '';
@@ -103,15 +103,16 @@
   function repartir() { var c = Object.keys(C.part); c.forEach(function (x) { C.part[x] = 100 / c.length; }); }
 
   function datos() {
-    var per = personas(), ids = {};
+    var per = personas(), ids = {}, rd = (C.retDet && C.retDet.por) || {};
     Object.keys(C.bd.horas).concat(Object.keys(C.part)).forEach(function (c) { ids[c] = true; });
     var tec = Object.keys(ids).map(function (c) {
       var p = per[c] || { cedula: c, nombre: c + ' (no está en el personal)', cat: '' };
-      return { cedula: c, nombre: p.nombre, cat: p.cat, horasBD: C.bd.horas[c] || 0, retorno: C.ret[c] === undefined ? null : C.ret[c], disponibles: C.disp[c] || null, obs: C.obs[c] || '' };
+      return { cedula: c, nombre: p.nombre, cat: p.cat, horasBD: C.bd.horas[c] || 0, retorno: C.ret[c] === undefined ? null : C.ret[c], disponibles: C.disp[c] || null, obs: C.obs[c] || '',
+        ordenes: rd[c] ? rd[c].ordenes : null, retornos: rd[c] ? rd[c].retornos : null, retManual: !!C.retMan[c] };
     }).sort(function (a, b) { return b.horasBD - a.horasBD; });
     var L = Object.keys(per).map(function (c) { return per[c]; });
     return { mes: C.mes, E: C.E, tecnicos: tec, alistTotal: C.alistTotal, participacion: C.part, ingresos: C.ingresos, metaIngresos: C.meta, atributos: C.atr, retornoPDV: C.retPDV,
-      recepcion: L.filter(function (p) { return P.recepcion[p.cedula] === undefined ? es(p, 'RECEPCION') : P.recepcion[p.cedula]; }),
+      recepcion: L.filter(function (p) { return es(p, 'RECEPCION') ? P.recepcion[p.cedula] !== false : P.recepcion[C.mes + '|' + p.cedula] === true; }),
       supervisores: L.filter(function (p) { return es(p, 'SUPERVISOR'); }) };
   }
 
@@ -132,18 +133,23 @@
     var d = datos(), per = personas();
     $('k-res').classList.remove('hidden');
     $('k-titulo').textContent = 'Técnicos · ' + X.mesLabel(C.mes, true);
-    X.tabla('k-tec', ['Técnico', 'Categoría', 'Horas', 'Horas alist.', 'Total horas', 'Valor hora', 'Retorno %', 'Comisión', 'Horas disp.', 'Eficiencia', 'Observaciones'], d.tecnicos.map(function (t) {
+    X.tabla('k-tec', ['Técnico', 'Categoría', 'Horas', 'Horas alist.', 'Total horas', 'Valor hora', 'Retorno', 'Comisión', 'Horas disp.', 'Eficiencia', 'Observaciones'], d.tecnicos.map(function (t) {
       var c = t.cedula;
       return { c: [X.esc(t.nombre), sel('data-cat="' + c + '"', [['', 'Sin categoría']].concat(K.CATEGORIAS.map(function (x) { return [x, x]; })), t.cat, 'Categoría de ' + t.nombre),
-        X.n2(t.horasBD), out('ha' + c), out('ht' + c), out('v' + c), inp('data-ret="' + c + '" min="0"', t.retorno === null ? null : t.retorno * 100, 'Retorno de ' + t.nombre, 80),
+        X.n2(t.horasBD), out('ha' + c), out('ht' + c), out('v' + c), out('r' + c),
         '<strong>' + out('t' + c) + '</strong>', inp('data-disp="' + c + '" min="0"', t.disponibles, 'Horas disponibles de ' + t.nombre, 80), out('e' + c),
         '<input type="text" data-obs="' + c + '" value="' + X.esc(t.obs) + '" aria-label="Observaciones de ' + X.esc(t.nombre) + '" style="width:120px">'] };
     }).concat([{ cls: 'total', c: ['Total', '', '', out('sha'), out('sht'), '', '', out('st'), out('sd'), out('se'), ''] }]));
 
+    X.tabla('k-ret', ['Técnico', 'Órdenes', 'Garantías del centro de servicio', 'Retorno %', 'Máximo', 'Resultado', 'Descuento'], d.tecnicos.map(function (t) {
+      var c = t.cedula;
+      return { c: [X.esc(t.nombre), t.ordenes === null ? '—' : X.n0(t.ordenes), t.retornos === null ? '—' : X.n0(t.retornos),
+        inp('data-ret="' + c + '" min="0"', t.retorno === null ? null : t.retorno * 100, 'Retorno de ' + t.nombre, 80), out('rm'), '<span data-estado="' + c + '"></span>', out('dr' + c)] };
+    }));
     $('k-alist-txt').textContent = X.n0(C.alistTotal) + ' motos alistadas × ' + String(C.E.horasAlist).replace('.', ',') + ' h = ' + X.n2(C.alistTotal * C.E.horasAlist) + ' horas para repartir.';
-    X.tabla('k-alist', ['Alistador', 'Motos en la base', 'Participación %', 'Horas', ''], Object.keys(C.part).map(function (c) {
+    X.tabla('k-alist', ['Alistador', 'Motos en la base', 'Participación', 'Horas', ''], Object.keys(C.part).map(function (c) {
       var n = (per[c] || {}).nombre || c;
-      return { c: [X.esc(n), X.n0(C.alistPor[c] || 0), inp('data-part="' + c + '" min="0" max="100"', C.part[c], 'Participación de ' + n), out('pa' + c), '<button class="btn" type="button" data-quitar-al="' + c + '">Quitar</button>'] };
+      return { c: [X.esc(n), X.n0(C.alistPor[c] || 0), X.pct(C.part[c] / 100), out('pa' + c), '<button class="btn" type="button" data-quitar-al="' + c + '">Quitar</button>'] };
     }));
     $('k-add-al').innerHTML = opcionesPersonal(C.part).map(function (o) { return '<option value="' + o[0] + '">' + X.esc(o[1]) + '</option>'; }).join('');
 
@@ -166,18 +172,24 @@
     var d = datos(), R = K.calcular(d), o = {}, av = C.avisos.slice(), pe = X.pesos;
     R.tecnicos.forEach(function (t) {
       var c = t.cedula; o['ha' + c] = t.horasAlist ? X.n2(t.horasAlist) : '—'; o['ht' + c] = X.n2(t.horas); o['v' + c] = pe(t.valor); o['t' + c] = pe(t.total); o['e' + c] = X.pct(t.eficiencia);
-      o['pa' + c] = X.n2(t.horasAlist);
+      o['pa' + c] = X.n2(t.horasAlist); o['r' + c] = X.pct(t.retorno); o['dr' + c] = t.castigo ? '−' + X.pct(C.E.retDesc) : '—';
     });
-    o.sha = X.n2(R.tecnicos.reduce(function (s, t) { return s + t.horasAlist; }, 0)); o.sht = X.n2(R.totalHoras); o.st = pe(R.totales.tecnicos); o.sd = X.n0(R.totalDisponibles); o.se = X.pct(R.utilizacion);
+    o.rm = X.pct(C.E.retMax); o.sha = X.n2(R.tecnicos.reduce(function (s, t) { return s + t.horasAlist; }, 0)); o.sht = X.n2(R.totalHoras); o.st = pe(R.totales.tecnicos); o.sd = X.n0(R.totalDisponibles); o.se = X.pct(R.utilizacion);
     R.recepcion.forEach(function (p) { var c = p.cedula; o['rb' + c] = pe(p.base); o['rd' + c] = p.fallas ? '−' + X.pct(p.fallas * C.E.atrDesc) : '—'; o['rt' + c] = pe(p.total); });
     o.su = X.pct(R.utilizacion); o.sr = C.retPDV === null ? '—' : X.pct(C.retPDV);
     R.supervisores.forEach(function (p) { var c = p.cedula; o['sv' + c] = pe(p.util); o['sw' + c] = pe(p.ret); o['sx' + c] = pe(p.total); });
     document.querySelectorAll('#v-comision [data-out]').forEach(function (e) { e.textContent = o[e.dataset.out] === undefined ? '—' : o[e.dataset.out]; });
 
+    R.tecnicos.forEach(function (t) {
+      var e = document.querySelector('[data-estado="' + t.cedula + '"]'), s = t.retorno === null;
+      e.className = 'chip ' + (s ? 'muted' : t.castigo ? 'bad' : 'ok'); e.textContent = s ? 'Sin datos' : t.castigo ? 'Supera el máximo' : 'Cumple';
+    });
     var sinCat = R.tecnicos.filter(function (t) { return !t.cat && t.horas > C.E.horasInicio; }), sum = 0;
     Object.keys(C.part).forEach(function (c) { sum += C.part[c]; });
+    var sinOrd = R.tecnicos.filter(function (t) { return t.retorno === null && t.total > 0; });
+    if (C.retDet && sinOrd.length) av.push(['', 'Sin órdenes en la base PDV, así que no tienen retorno que verificar: ' + sinOrd.map(function (t) { return t.nombre; }).join(', ') + '.']);
     if (sinCat.length) av.push(['bad', 'Falta la categoría de: ' + sinCat.map(function (t) { return t.nombre; }).join(', ') + '. Su comisión no está en el total.']);
-    if (C.alistTotal && Math.abs(sum - 100) > 0.05) av.push(['bad', 'La participación de los alistadores suma ' + X.n2(sum) + ' %. Debe sumar 100 %.']);
+    if (C.alistTotal && Math.abs(sum - 100) > 0.05) av.push(['bad', 'Hay motos alistadas, pero ningún alistador en la lista. Agrega a quienes alistaron.']);
     if (R.faltanDisponibles) av.push(['warn', 'Faltan horas disponibles de algún técnico. Sin ellas no se calcula la comisión del supervisor.']);
     if (R.cumplimiento === null) av.push(['warn', 'Faltan los ingresos del mes o la meta para calcular recepción.']);
     if (C.atr[0] === null || C.atr[1] === null) av.push(['warn', 'Escribe las calificaciones de los dos atributos de servicio. Vacías no generan descuento.']);
@@ -249,23 +261,23 @@
       var i = ev.target, s = i.dataset;
       if (s.cat !== undefined) recordar(s.cat, 'cat', i.value);
       else if (s.form !== undefined) recordar(s.form, 'form', i.value);
-      else if (s.ret !== undefined) { var r = valor(i, 100); if (r === null) delete C.ret[s.ret]; else C.ret[s.ret] = r; }
+      else if (s.ret !== undefined) { var r = valor(i, 100); C.retMan[s.ret] = true; if (r === null) delete C.ret[s.ret]; else C.ret[s.ret] = r; }
       else if (s.disp !== undefined) C.disp[s.disp] = valor(i);
       else if (s.obs !== undefined) C.obs[s.obs] = i.value;
-      else if (s.part !== undefined) C.part[s.part] = valor(i) || 0;
       else if (i.id === 'k-ing') C.ingresos = valor(i);
       else if (i.id === 'k-meta') C.meta = valor(i);
       else if (i.id === 'k-atr0') C.atr[0] = valor(i);
       else if (i.id === 'k-atr1') C.atr[1] = valor(i);
       else if (i.id === 'k-retpdv') C.retPDV = valor(i, 100);
       else if (i.id === 'k-add-al' && i.value) { C.part[i.value] = 0; repartir(); pintar(); return; }
-      else if (i.id === 'k-add-rec' && i.value) { P.recepcion[i.value] = true; guardarLocal(); pintar(); return; }
+      else if (i.id === 'k-add-rec' && i.value) { if (es(personas()[i.value], 'RECEPCION')) delete P.recepcion[i.value]; else P.recepcion[C.mes + '|' + i.value] = true; // el apoyo a recepción vale solo para ese mes
+         guardarLocal(); pintar(); return; }
       actualizar();
     });
     $('k-res').addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.quitarAl) { delete C.part[b.dataset.quitarAl]; repartir(); pintar(); }
-      if (b.dataset.quitarRec) { P.recepcion[b.dataset.quitarRec] = false; guardarLocal(); pintar(); }
+      if (b.dataset.quitarRec) { if (es(personas()[b.dataset.quitarRec], 'RECEPCION')) P.recepcion[b.dataset.quitarRec] = false; else delete P.recepcion[C.mes + '|' + b.dataset.quitarRec]; guardarLocal(); pintar(); }
     });
   }
   window.KPIComisionUI = { render: function (ctx) {

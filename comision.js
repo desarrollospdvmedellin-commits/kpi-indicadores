@@ -118,7 +118,7 @@
     return { por: por, total: tot, retornos: ret, sinAsignar: sin };
   }
 
-  /* Hoja "Informacion tecnicos". Si el curso y el valor no coinciden, manda el valor (es lo que se pagó). */
+  /* Hoja "Informacion tecnicos". Si el curso y el valor no coinciden, manda el curso. */
   function leerPersonal(rows, tarifas) {
     var h = exigir('personal', rows, 'información de técnicos'), out = [], avisos = [];
     var c = {}; COLS.personal.forEach(function (x) { c[x] = h.col(x); });
@@ -129,9 +129,9 @@
       var curso = norm(r[c.CURSO]).replace('BASICA', 'BASICO'), v = num(r[c.VALOR]);
       var porValor = CATEGORIAS.filter(function (k) { return v && Math.round(tarifas[k]) === Math.round(v); })[0];
       var porCurso = CATEGORIAS.indexOf(curso) >= 0 ? curso : '';
-      if (porValor && porCurso && porValor !== porCurso) avisos.push(txt(r[c.NOMBRE]) + ' aparece como ' + porCurso + ' pero con el valor de ' + porValor + '. Se usa ' + porValor + '.');
+      if (porValor && porCurso && porValor !== porCurso) avisos.push(txt(r[c.NOMBRE]) + ' aparece como ' + porCurso + ' pero con el valor de ' + porValor + '. Se usa ' + porCurso + '.');
       var f = cF >= 0 ? norm(r[cF]) : '';
-      out.push({ cedula: id, nombre: txt(r[c.NOMBRE]), cargo: txt(r[c.CARGO]), cat: porValor || porCurso,
+      out.push({ cedula: id, nombre: txt(r[c.NOMBRE]), cargo: txt(r[c.CARGO]), cat: porCurso || porValor || '',
         form: f ? (f.indexOf('SOLO') === 0 ? 'una' : 'ambas') : (/^FORMACION/.test(curso) && !/ Y /.test(curso) ? 'una' : 'ambas') });
     }
     return { personas: out, avisos: avisos };
@@ -203,7 +203,7 @@
     function anchos(ws, a) { a.forEach(function (w, i) { ws.getColumn(i + 1).width = w; }); }
 
     var ws = wb.addWorksheet('Comision', { views: [{ showGridLines: false }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-    var al = wb.addWorksheet('Alistadores'), pa = wb.addWorksheet('Parametros'), it = wb.addWorksheet('Informacion tecnicos');
+    var al = wb.addWorksheet('Alistadores'), pa = wb.addWorksheet('Parametros'), re = wb.addWorksheet('Retorno'), it = wb.addWorksheet('Informacion tecnicos');
 
     /* Parámetros (B = valor). ref guarda la celda de cada uno. */
     var ref = {}, defs = [
@@ -234,9 +234,21 @@
     cab(al, 7, ['CEDULA', 'NOMBRE', 'PARTICIPACION', 'HORAS']);
     part.forEach(function (c, i) {
       var f = 8 + i, p = personas[c] || {}; filaAl[c] = f;
-      fila(al, f, [Number(c), p.nombre || c, d.participacion[c] / 100, F('$B$5*C' + f, R.horasAlist * d.participacion[c] / 100)], ['0', null, '0.0%', H]);
-      al.getCell(f, 3).font = { color: { argb: 'FF0000FF' } };
+      fila(al, f, [Number(c), p.nombre || c, F('1/COUNT($A$8:$A$' + (7 + part.length) + ')', d.participacion[c] / 100), F('$B$5*C' + f, R.horasAlist * d.participacion[c] / 100)], ['0', null, '0.0%', H]);
     });
+
+    /* Verificación de retorno por técnico */
+    titulo(re, 1, 'Verificación de retorno por técnico · ' + etiqueta, 14); anchos(re, [14, 38, 14, 24, 13, 13, 18, 14]);
+    cab(re, 3, ['CEDULA', 'NOMBRE', 'ORDENES', 'GARANTIAS DEL CENTRO DE SERVICIO', 'RETORNO', 'MAXIMO', 'RESULTADO', 'DESCUENTO']);
+    R.tecnicos.forEach(function (t, i) {
+      var g = 4 + i, directo = t.retManual || !t.ordenes;
+      fila(re, g, [Number(t.cedula), t.nombre, t.ordenes, t.retornos, directo ? t.retorno : F('D' + g + '/C' + g, t.retorno), F(ref.rm, E.retMax),
+        F('IF(ISNUMBER(E' + g + '),IF(E' + g + '>F' + g + ',"SUPERA EL MAXIMO","CUMPLE"),"SIN DATOS")', t.retorno === null ? 'SIN DATOS' : t.castigo ? 'SUPERA EL MAXIMO' : 'CUMPLE'),
+        F('IF(G' + g + '="SUPERA EL MAXIMO",' + ref.rd + ',0)', t.castigo ? E.retDesc : 0)], ['0', null, '#,##0', '#,##0', '0.0%', '0.0%', null, '0%']);
+    });
+    if (R.tecnicos.length) re.addConditionalFormatting({ ref: 'G4:G' + (3 + R.tecnicos.length), rules: [
+      { type: 'cellIs', operator: 'equal', priority: 1, formulae: ['"SUPERA EL MAXIMO"'], style: { font: { bold: true, color: { argb: 'FFB8322A' } }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFF8E0DE' } } } },
+      { type: 'cellIs', operator: 'equal', priority: 2, formulae: ['"CUMPLE"'], style: { font: { color: { argb: 'FF17804F' } }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFDFF2E8' } } } }] });
 
     /* Comisión */
     anchos(ws, [14, 38, 27, 16, 16, 16, 15, 16, 11, 14, 16, 14, 12, 26]);
@@ -244,10 +256,10 @@
     titulo(ws, 3, 'Técnicos');
     cab(ws, 4, ['CEDULA', 'NOMBRE', 'CATEGORIA', 'HORAS INICIALES', 'HORAS ALISTAMIENTO', 'TOTAL HORAS', 'VALOR HORA', 'COMISION BASE', 'RETORNO', 'DESCUENTO RETORNO', 'TOTAL COMISION', 'HORAS DISPONIBLES', 'EFICIENCIA', 'OBSERVACIONES']);
     var f0 = 5, f = f0, corto = { 'YTA PLATA': 'PLATA', 'YTA BRONCE': 'BRONCE', 'YTA BASICO': 'BASICO' };
-    R.tecnicos.forEach(function (t) {
+    R.tecnicos.forEach(function (t, i) {
       fila(ws, f, [Number(t.cedula), t.nombre, t.cat || 'SIN CATEGORIA', t.horasBD, filaAl[t.cedula] ? F('Alistadores!D' + filaAl[t.cedula], t.horasAlist) : 0,
         F('D' + f + '+E' + f, t.horas), t.cat ? F(ref[corto[t.cat]], t.valor) : null,
-        F('MAX(0,F' + f + '-' + ref.hi + ')*G' + f, t.base || 0), t.retorno,
+        F('MAX(0,F' + f + '-' + ref.hi + ')*G' + f, t.base || 0), t.retorno === null ? null : F('Retorno!E' + (4 + i), t.retorno),
         F('IF(I' + f + '>' + ref.rm + ',-H' + f + '*' + ref.rd + ',0)', t.castigo ? -(t.base || 0) * E.retDesc : 0),
         F('H' + f + '+J' + f, t.total || 0), t.disponibles || null, F('IF(N(L' + f + ')>0,F' + f + '/L' + f + ',"")', t.eficiencia), t.obs || null],
       ['0', null, null, H, H, H, PESOS, PESOS, '0.0%', PESOS, PESOS, '#,##0.0', '0.0%', null]);

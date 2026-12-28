@@ -354,12 +354,17 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
       <div class="row"><button class="btn primary" id="k-xls" type="button">Descargar comisión</button><span id="k-xls-msg" class="legend-note" role="status"></span></div>
       <div class="panel">
         <h2 id="k-titulo">Técnicos</h2>
-        <p class="hint">Comisión = horas por encima del mínimo × valor hora de la categoría, con descuento si el retorno pasa del máximo. Los límites están en "Valores de la comisión". Retorno = órdenes de garantía del centro de servicio / órdenes del técnico; se puede corregir.</p>
+        <p class="hint">Comisión = horas por encima del mínimo × valor hora de la categoría, con descuento si el retorno pasa del máximo. Los límites están en "Valores de la comisión".</p>
         <div class="table-wrap"><table id="k-tec"></table></div>
       </div>
       <div class="panel">
+        <h2>Verificación de retorno por técnico</h2>
+        <p class="hint">Retorno = órdenes de garantía del centro de servicio / órdenes de cada técnico. Si supera el máximo, se aplica el descuento a su comisión. Puedes corregir el porcentaje.</p>
+        <div class="table-wrap"><table id="k-ret"></table></div>
+      </div>
+      <div class="panel">
         <h2>Alistamiento</h2>
-        <p class="hint"><span id="k-alist-txt"></span> Por defecto se reparten por igual entre quienes alistan. Cambia la participación si no fue igual.</p>
+        <p class="hint"><span id="k-alist-txt"></span> Se reparten por igual entre las personas de esta lista. Agrega o quita a quien corresponda.</p>
         <div class="table-wrap"><table id="k-alist"></table></div>
         <div class="row"><label for="k-add-al">Agregar alistador</label><select id="k-add-al"></select></div>
       </div>
@@ -446,8 +451,8 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="plantilla.js"></script>
-<script src="comision.js"></script>
-<script src="comision-ui.js"></script>
+<script src="comision.js?v=2"></script>
+<script src="comision-ui.js?v=2"></script>
 <script src="app.js"></script>
 </body>
 </html>
