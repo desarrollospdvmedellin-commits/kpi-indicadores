@@ -541,17 +541,14 @@
       return { cls: s[1] === 'total' ? 'total' : '', c: [s[0], b(n0(v)), n0(v / n), pct(razon(v, motosT))] };
     }));
 
-    /* 4. Eficiencia, TEMO, promesa y NPS */
+    /* 4. Eficiencia, promesa y NPS (TEMO queda por fuera por ahora) */
     var ef = prom_(ks.map(function (x) { return efic(S.meses[x], x); }));
-    var tab = prom_(ks.map(function (x) { return S.meses[x].temo ? S.meses[x].temo.temoAB : null; })), tc = prom_(ks.map(function (x) { return S.meses[x].temo ? S.meses[x].temo.temoC : null; }));
-    var T = tmo(ks[0]), ref = (S.cfg && S.cfg.npsRef && S.cfg.npsRef[String(Number(y) - 1)]) || [];
+    var ref = (S.cfg && S.cfg.npsRef && S.cfg.npsRef[String(Number(y) - 1)]) || [];
     var conNps = ks.filter(function (x) { return S.meses[x].nps !== null && S.meses[x].nps !== undefined; });
     var np = prom_(conNps.map(function (x) { return S.meses[x].nps; })), npA = prom_(conNps.map(function (x) { return ref[Number(x.slice(5)) - 1]; }));
     function base(q) { return 'Promedio de ' + q.n + (q.n === 1 ? ' mes' : ' meses'); }
     var filas = [
-      { c: ['Eficiencia del PDV', b(pct(ef.v)), '100,0 %', chip(ef.v), base(ef)] },
-      { c: ['TEMO técnicos A y B', b(pesos(tab.v)), pesos(T), chip(razon(tab.v, T)), base(tab)] },
-      { c: ['TEMO técnicos C', b(pesos(tc.v)), pesos(T), chip(razon(tc.v, T)), base(tc)] }
+      { c: ['Eficiencia del PDV', b(pct(ef.v)), '100,0 %', chip(ef.v), base(ef)] }
     ];
     var pc = 0, pt = 0, fp = TIPOS_P.map(function (t) {
       var c = 0, q = 0; ks.forEach(function (x) { var p = S.meses[x].promesa && S.meses[x].promesa[t]; if (p) { c += p.cumple; q += p.total; } });
