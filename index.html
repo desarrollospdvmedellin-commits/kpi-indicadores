@@ -183,6 +183,8 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
 @media (max-width: 900px) { .hero { grid-template-columns: auto minmax(0, 1fr); } .hero .spark-box { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .hero { grid-template-columns: 1fr; justify-items: start; } .hero .big { font-size: 32px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+#v-informe:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+#v-informe .panel { grid-template-columns: minmax(0, 1fr); }
 /* Comisiones */
 #v-comision:not(.hidden) { display: grid; gap: 18px; min-width: 0; }
 .drop { min-width: 0; }
@@ -215,6 +217,7 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
       <a href="#presupuesto">Presupuesto</a>
       <a href="#pyg">PYG</a>
       <a href="#nps">NPS</a>
+      <a href="#informe">Informe final</a>
       <a href="#comision">Comisiones</a>
       <a href="#cargar">Cargar mes</a>
       <a href="#ajustes">Ajustes</a>
@@ -330,6 +333,43 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
       <div class="chart-box"><canvas id="ch-nps" aria-label="NPS por mes"></canvas></div>
       <div class="table-wrap"><table id="nps-tabla"></table></div>
       <div class="row"><button class="btn primary" id="btn-nps" type="button">Guardar NPS</button><span id="nps-msg" class="legend-note"></span></div>
+    </div>
+  </section>
+
+  <!-- INFORME FINAL -->
+  <section id="v-informe" class="view hidden" data-view="informe">
+    <div class="panel">
+      <h2 id="inf-titulo">Informe final</h2>
+      <p class="hint" id="inf-nota"></p>
+      <div id="inf-aviso" class="banner hidden" role="status"></div>
+    </div>
+    <div class="tiles" id="inf-tiles"></div>
+    <div class="panel">
+      <h2>Totales frente al presupuesto</h2>
+      <div class="table-wrap"><table id="inf-ppto"></table></div>
+      <div class="chart-box"><canvas id="ch-inf" aria-label="Facturación acumulada frente al presupuesto acumulado"></canvas></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>Facturación por servicio</h2>
+        <p class="hint">El presupuesto solo existe para mano de obra y repuestos en total, no por servicio. Otros servicios no tiene presupuesto y no suma en el cumplimiento.</p>
+        <div class="table-wrap"><table id="inf-fact"></table></div>
+      </div>
+      <div class="panel">
+        <h2>Ingresos por servicio</h2>
+        <p class="hint">Negocios especiales se cuenta por separado desde septiembre de 2026.</p>
+        <div class="table-wrap"><table id="inf-ing"></table></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Eficiencia, TEMO, promesa de entrega y NPS</h2>
+      <p class="hint">Eficiencia, TEMO y NPS son promedios de los meses con dato. La promesa suma las motos de todos los meses. El NPS se compara con el año anterior.</p>
+      <div class="table-wrap"><table id="inf-oper"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Utilidad bruta del año</h2>
+      <p class="hint">Mismas reglas de la pestaña PYG: costo de repuestos 55 % y de terceros 75 %.</p>
+      <div class="table-wrap"><table id="inf-pyg"></table></div>
     </div>
   </section>
 
@@ -454,6 +494,6 @@ header.top nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: v
 <script src="plantilla.js"></script>
 <script src="comision.js?v=3"></script>
 <script src="comision-ui.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

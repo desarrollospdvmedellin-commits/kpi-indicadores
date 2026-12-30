@@ -17,6 +17,9 @@ En la pestaña **Cargar mes** se suben estas bases:
 
 Después se oprime **Calcular**, se revisa el resultado y se oprime **Guardar mes**.
 
+## Informe final
+La pestaña **Informe final** suma los meses cargados y los compara con el presupuesto de enero a diciembre: ingresos, mano de obra, repuestos y facturación total. También resume facturación e ingresos por servicio, eficiencia, TEMO, promesa, NPS y utilidad bruta. Se actualiza sola al guardar un mes. Mientras falten meses, avisa cuáles y muestra además el cumplimiento a la fecha.
+
 ## Comisiones
 La pestaña **Comisiones** calcula la comisión mensual de técnicos, recepción y supervisor, y la descarga en Excel con fórmulas. No pide archivos: usa los que se subieron en **Cargar mes**. Las reglas están en `comision.js` y la pantalla en `comision-ui.js`.
 

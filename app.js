@@ -8,7 +8,7 @@
   var LIMITE = { 'TCS': 0, 'Free': 1, 'Paid': 2, 'Warranty': 5, 'Negocios especiales': 2 };
   var META_TXT = { 'TCS': 'Mismo día', 'Free': '≤ 1 día', 'Paid': '≤ 2 días', 'Warranty': '≤ 5 días', 'Negocios especiales': '≤ 2 días' };
   var RANGOS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9 a 60', '> 60'];
-  var VISTAS = ['resumen', 'promesa', 'ingresos', 'facturacion', 'temo', 'presupuesto', 'pyg', 'nps', 'comision', 'cargar', 'ajustes'];
+  var VISTAS = ['resumen', 'promesa', 'ingresos', 'facturacion', 'temo', 'presupuesto', 'pyg', 'nps', 'informe', 'comision', 'cargar', 'ajustes'];
 
   var S = { db: null, user: null, cfg: null, meses: {}, mes: null, cargado: false, charts: {}, puedeEscribir: true, preview: null };
   var $ = function (id) { return document.getElementById(id); };
@@ -177,7 +177,7 @@
     }
     try {
       ({ resumen: renderResumen, promesa: renderPromesa, ingresos: renderIngresos, facturacion: renderFacturacion,
-        temo: renderTemo, presupuesto: renderPresupuesto, pyg: renderPyg, nps: renderNps })[v]();
+        temo: renderTemo, presupuesto: renderPresupuesto, pyg: renderPyg, nps: renderNps, informe: renderInforme })[v]();
     } catch (e) { banner('No se pudo dibujar esta vista: ' + e.message, 'bad'); }
   }
 
@@ -467,6 +467,108 @@
         var f = fac(S.meses[x]);
         return { c: [mesLabel(x), n0(ing(S.meses[x]).TCS), mill(f.spareTCS), mill(f.laborTCS), mill((f.spareTCS || 0) + (f.laborTCS || 0)), mill(f.spare), mill((f.labor || 0) - (f.laborTCS || 0))] };
       }));
+  }
+
+  /* INFORME FINAL: total de los meses cargados frente al presupuesto de todo el año. */
+  function renderInforme() {
+    var y = anio(), todos = mesesDelAnio(y), ks = todos.filter(function (x) { return S.meses[x]; });
+    var faltan = todos.filter(function (x) { return !S.meses[x]; }).map(function (x) { return MES_LARGO[Number(x.slice(5)) - 1]; });
+    var completo = !faltan.length, n = ks.length;
+    function suma(lista, fn) { return lista.reduce(function (a, x) { return a + (Number(fn(x)) || 0); }, 0); }
+    function real(fn) { return suma(ks, function (x) { return fn(S.meses[x], x); }); }
+    function razon(a, b) { return b ? a / b : null; }
+    function prom_(v) { v = v.filter(function (q) { return q !== null && q !== undefined && isFinite(q); }); return v.length ? { v: v.reduce(function (a, b) { return a + b; }, 0) / v.length, n: v.length } : { v: null, n: 0 }; }
+    function plata(v) { return (v < 0 ? '−' : '') + '$ ' + nf0.format(Math.abs(v)); }
+    function motos(v) { return (v < 0 ? '−' : '') + nf0.format(Math.abs(v)); }
+    function dif(v, f) { return '<span style="color:var(--' + (v >= 0 ? 'ok' : 'bad') + ')">' + (v > 0 ? '+' : '') + f(v) + '</span>'; }
+    function b(v) { return '<strong>' + v + '</strong>'; }
+
+    $('inf-titulo').textContent = 'Informe final ' + y;
+    $('inf-nota').textContent = 'Total de ' + n + (n === 1 ? ' mes cargado' : ' meses cargados') + ' frente al presupuesto de enero a diciembre.';
+    var av = $('inf-aviso'); av.classList.toggle('hidden', completo);
+    av.textContent = completo ? '' : 'Informe parcial. Falta cargar: ' + faltan.join(', ') + '. El presupuesto del año ya incluye esos meses; el cumplimiento a la fecha no.';
+
+    var mo = real(function (m) { return fac(m).labor; }), rep = real(function (m) { return fac(m).repTotal; });
+    var otros = real(function (m) { return fac(m).other; }), motosT = real(function (m) { return ing(m).total; });
+    function pp(tipo, lista) { return suma(lista, function (x) { return meta(tipo, x); }); }
+    var A = { ing: pp('ingresos', todos), mo: pp('mo', todos), rep: pp('rep', todos) }, F = { ing: pp('ingresos', ks), mo: pp('mo', ks), rep: pp('rep', ks) };
+    var facT = mo + rep, facA = A.mo + A.rep, facF = F.mo + F.rep;
+
+    function tarjeta(t, r, p, pf, f) {
+      var c = razon(r, p);
+      return tile(t, pct(c), f(r) + ' de ' + f(p) + (completo ? '' : ' · a la fecha ' + chip(razon(r, pf))), completo ? estado(c) : estado(razon(r, pf)));
+    }
+    var M = function (v) { return mill(v) + ' M'; };
+    $('inf-tiles').innerHTML = tarjeta('Facturación total', facT, facA, facF, M) + tarjeta('Mano de obra', mo, A.mo, F.mo, M) +
+      tarjeta('Repuestos', rep, A.rep, F.rep, M) + tarjeta('Ingresos de motos', motosT, A.ing, F.ing, n0);
+
+    /* 1. Totales frente al presupuesto */
+    function filaP(nom, r, p, pf, f, cls) {
+      var c = [esc(nom), b(f(r)), f(p), dif(r - p, f), completo ? chip(razon(r, p)) : pct(razon(r, p))];
+      if (!completo) c.push(f(pf), dif(r - pf, f), chip(razon(r, pf)));
+      return { cls: cls, c: c };
+    }
+    tabla('inf-ppto', ['Indicador', 'Total real', 'Ppto. del año', 'Diferencia', '% del año'].concat(completo ? [] : ['Ppto. a la fecha', 'Dif. a la fecha', '% a la fecha']), [
+      filaP('Ingresos (motos)', motosT, A.ing, F.ing, motos),
+      filaP('Mano de obra', mo, A.mo, F.mo, plata),
+      filaP('Repuestos', rep, A.rep, F.rep, plata),
+      filaP('Facturación (MO + repuestos)', facT, facA, facF, plata, 'total')
+    ]);
+
+    /* Facturación acumulada frente al presupuesto acumulado */
+    var ar = 0, ap = 0, serR = [], serP = [], ultimo = ks[n - 1];
+    todos.forEach(function (x) {
+      ap += (meta('mo', x) || 0) + (meta('rep', x) || 0); serP.push(ap / 1e6);
+      if (S.meses[x]) { var f = fac(S.meses[x]); ar += (f.labor || 0) + (f.repTotal || 0); }
+      serR.push(x <= ultimo ? ar / 1e6 : null);
+    });
+    chart('ch-inf', { type: 'line', data: { labels: MES_CORTO, datasets: [
+      { label: 'Facturación acumulada', data: serR, borderColor: css('--accent'), backgroundColor: css('--accent'), borderWidth: 3, pointRadius: 4 },
+      { label: 'Presupuesto acumulado', data: serP, borderColor: css('--muted'), backgroundColor: css('--muted'), borderDash: [6, 4], pointRadius: 2 }
+    ] }, options: { plugins: { tooltip: tipM }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { text: 'Millones de pesos' } } } } });
+
+    /* 2. Facturación por servicio */
+    var moTCS = real(function (m) { return fac(m).laborTCS; }), repTCS = real(function (m) { return fac(m).spareTCS; }), todo = facT + otros;
+    function filaF(nom, v, cls) { return { cls: cls, c: [esc(nom), b(plata(v)), plata(v / n), pct(razon(v, todo))] }; }
+    tabla('inf-fact', ['Concepto', 'Total', 'Promedio mes', 'Participación'], [
+      filaF('Mano de obra sin TCS', mo - moTCS), filaF('Mano de obra TCS', moTCS), filaF('Repuestos sin TCS', rep - repTCS), filaF('Repuestos TCS', repTCS),
+      filaF('Otros servicios', otros), filaF('Total con otros servicios', todo, 'total')
+    ]);
+
+    /* 3. Ingresos por servicio */
+    tabla('inf-ing', ['Servicio', 'Motos', 'Promedio mes', 'Participación'], [['Free', 'Free'], ['Paid', 'Paid'], ['TCS', 'TCS'], ['Garantías', 'Warranty'], ['Negocios especiales', 'neg'], ['Total', 'total']].map(function (s) {
+      var v = real(function (m) { return ing(m)[s[1]]; });
+      return { cls: s[1] === 'total' ? 'total' : '', c: [s[0], b(n0(v)), n0(v / n), pct(razon(v, motosT))] };
+    }));
+
+    /* 4. Eficiencia, TEMO, promesa y NPS */
+    var ef = prom_(ks.map(function (x) { return efic(S.meses[x], x); }));
+    var tab = prom_(ks.map(function (x) { return S.meses[x].temo ? S.meses[x].temo.temoAB : null; })), tc = prom_(ks.map(function (x) { return S.meses[x].temo ? S.meses[x].temo.temoC : null; }));
+    var T = tmo(ks[0]), ref = (S.cfg && S.cfg.npsRef && S.cfg.npsRef[String(Number(y) - 1)]) || [];
+    var conNps = ks.filter(function (x) { return S.meses[x].nps !== null && S.meses[x].nps !== undefined; });
+    var np = prom_(conNps.map(function (x) { return S.meses[x].nps; })), npA = prom_(conNps.map(function (x) { return ref[Number(x.slice(5)) - 1]; }));
+    function base(q) { return 'Promedio de ' + q.n + (q.n === 1 ? ' mes' : ' meses'); }
+    var filas = [
+      { c: ['Eficiencia del PDV', b(pct(ef.v)), '100,0 %', chip(ef.v), base(ef)] },
+      { c: ['TEMO técnicos A y B', b(pesos(tab.v)), pesos(T), chip(razon(tab.v, T)), base(tab)] },
+      { c: ['TEMO técnicos C', b(pesos(tc.v)), pesos(T), chip(razon(tc.v, T)), base(tc)] }
+    ];
+    var pc = 0, pt = 0, fp = TIPOS_P.map(function (t) {
+      var c = 0, q = 0; ks.forEach(function (x) { var p = S.meses[x].promesa && S.meses[x].promesa[t]; if (p) { c += p.cumple; q += p.total; } });
+      pc += c; pt += q;
+      return { c: ['Promesa ' + esc(t) + ' (' + esc(META_TXT[t].toLowerCase()) + ')', b(pct(razon(c, q))), '90,0 %', chip(razon(razon(c, q), 0.9)), n0(c) + ' de ' + n0(q) + ' motos'] };
+    });
+    filas.push({ c: ['Promesa de entrega general', b(pct(razon(pc, pt))), '90,0 %', chip(razon(razon(pc, pt), 0.9)), n0(pc) + ' de ' + n0(pt) + ' motos'] });
+    filas = filas.concat(fp);
+    filas.push({ c: ['NPS', b(pct(np.v)), pct(npA.v) + ' (' + (Number(y) - 1) + ')', np.v === null || npA.v === null ? '—' : dif((np.v - npA.v) * 100, function (v) { return nf1.format(v) + ' puntos'; }), base(np) + ', mismos meses de ' + (Number(y) - 1)] });
+    tabla('inf-oper', ['Indicador', 'Resultado', 'Meta o referencia', 'Cumplimiento', 'Base'], filas);
+
+    /* 5. PYG */
+    var P = {}; ['ingTot', 'cTot', 'util'].forEach(function (c) { P[c] = real(function (m) { return pyg(m)[c]; }); });
+    tabla('inf-pyg', ['Concepto', 'Total', 'Promedio mes'], [
+      { c: ['Ingreso total', b(plata(P.ingTot)), plata(P.ingTot / n)] }, { c: ['Costo total', b(plata(P.cTot)), plata(P.cTot / n)] },
+      { cls: 'total', c: ['Utilidad bruta', plata(P.util), plata(P.util / n)] }, { c: ['Margen bruto', b(pct(razon(P.util, P.ingTot))), '—'] }
+    ]);
   }
 
   /* PYG */
